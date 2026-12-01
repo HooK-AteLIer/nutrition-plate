@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="app-icon-192.png">
+<meta name="theme-color" content="#234b35">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Тарелка нутрициолога</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f2e9;color:#23362a;font:16px system-ui,sans-serif}main{max-width:1120px;margin:auto;padding:32px 22px 60px}header{border-bottom:1px solid #d5d9c8;padding-bottom:16px;font-weight:750}h1,h2{font-family:Georgia,serif;font-weight:500}h1{font-size:clamp(42px,7vw,84px);line-height:1;margin:32px 0 12px}h2{font-size:32px;margin:0 0 18px}p{line-height:1.5}.intro{margin:0 0 30px;color:#4d6051}.layout{display:grid;grid-template-columns:1.1fr 1fr;gap:20px;align-items:start}section{background:#fffdf7;padding:22px;border-radius:24px;border:1px solid #e0e0d3}.plate{background:#e6eddd}.plate-head{display:flex;align-items:center;justify-content:space-between}.disc{width:64px;height:64px;background:#fffdf7;border:7px double #becbb2;border-radius:50%;display:grid;place-items:center;font-size:22px}button,input{font:inherit;border-radius:10px;padding:10px;border:1px solid #b9c6b4}button{cursor:pointer;background:#fffdf7;color:#23362a;font-weight:650}button:hover{background:#dce8d5}button:disabled{opacity:.5;cursor:default}input{background:#fff;min-width:0;width:100%}form.search{display:flex;gap:8px}form.search input{flex:1}ul{padding:0;margin:12px 0;list-style:none}li{display:flex;align-items:center;gap:9px;border-bottom:1px solid #dce0d4;padding:10px 0}li div{flex:1;min-width:0;overflow-wrap:anywhere}small{display:block;color:#4a5e4c;margin-top:4px}li input{width:85px}.primary{background:#244f36;color:white;width:100%;margin-top:10px}.primary:hover{background:#356447}#result{padding:15px 0 0}#result strong{font-size:32px}details{margin-top:14px}summary{cursor:pointer}#custom{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px}#custom label:first-child,#custom button{grid-column:1/-1}a{color:#24543a}footer{margin-top:20px}#catalog{max-height:450px;overflow:auto;padding-right:5px}#status:empty{display:none}@media(max-width:700px){.layout{grid-template-columns:1fr}main{padding:20px 12px}section{padding:16px}}
+</style>
+<style>
+.plate-head h2{margin:0}.plate-head{margin-bottom:16px}.dish{position:relative;isolation:isolate;width:min(100%,340px);aspect-ratio:1;margin:4px auto 22px;border-radius:50%;background:radial-gradient(circle,#fff 0 55%,#f5f4ed 59%,#e9e9e2 61%,#fbfbf8 64%,#fff 69%,#efeee8 70.7%);box-shadow:0 18px 27px #32432b32,0 3px 4px #36483335,inset 0 2px 3px #fff,inset 0 -4px 6px #b0ad9e55}.dish-food{position:absolute;left:var(--x);top:var(--y);z-index:var(--layer);transform:translate(-50%,-50%);border:none;background:none;padding:0;line-height:1;font-size:var(--size);width:1.18em;height:1.15em;filter:drop-shadow(2px 5px 3px #432d2366);transition:transform .18s}.dish-food:hover,.dish-food:focus-visible{background:none;z-index:99;transform:translate(-50%,-56%) scale(1.12)}.dish-food span{display:block;transform:rotate(var(--tilt))}.dish-empty{position:absolute;inset:26%;display:grid;place-items:center;text-align:center;margin:0;color:#51624f;font-size:14px;padding:8px}.dish-empty[hidden]{display:none}.food-icon{flex:none;font-size:24px;width:34px;text-align:center}
+.food-sprite{display:block;width:100%;aspect-ratio:1;background-image:url(food-atlas.png);background-size:600% 600%;background-repeat:no-repeat;clip-path:inset(8% round 12%)}.dish-food .food-sprite{width:1.16em}
+.food-cutout{display:block;width:100%;aspect-ratio:1;object-fit:contain}.dish-food .food-cutout{width:1.16em;transform:rotate(var(--tilt))}
+.drink-sprite{display:block;width:100%;aspect-ratio:1;background:url(drinks-atlas.png) no-repeat;background-size:200% 200%}
+.drink-sprite--beer{background-image:url(bar-review-atlas.png)}
+.dish-photo{position:relative;width:100%;aspect-ratio:297/202;margin:4px auto 22px;border-radius:18px;overflow:hidden}.dish-photo>img{display:block;width:100%;height:100%}.dish{position:absolute;left:48.7%;top:45.1%;width:53.5%;margin:0;transform:translate(-50%,-50%);container-type:inline-size;overflow:hidden;background:none;box-shadow:none}.dish-food .food-cutout{transform:rotate(var(--tilt)) scale(1.18);pointer-events:none}
+#catalog-mode,#venue{max-width:100%;font:inherit;color:inherit;background:#fffdf7;border:1px solid #b9c6b4;border-radius:8px;padding:6px}#samara-controls label:last-child{display:block;margin-top:8px}
+.layout>section{min-width:0}
+.nutrition-editor{margin-top:6px;font-size:.84rem}.nutrition-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:6px}.nutrition-fields label{display:grid;gap:2px}.nutrition-fields input{width:100%;padding:4px}
+.dish-stage{position:relative;margin:4px auto 22px}
+.dish-photo{aspect-ratio:3/2;margin:0}
+.dish{left:36.6%;top:41.7%;width:47.5%}
+#dish-side:not([hidden]){position:absolute;left:67%;top:12%;bottom:16%;width:19%;display:flex;flex-direction:column;justify-content:safe center;gap:3px;overflow:auto;scrollbar-width:thin}
+.side-food,.side-food:hover{flex:none;width:100%;padding:0;border:0;background:none;aspect-ratio:1;filter:drop-shadow(2px 5px 3px #432d2366)}
+#dish-side:has(.side-food--salad){left:64%;top:10%;bottom:13%;width:23%;align-items:center}
+#dish-side:has(.side-food--salad) .side-food:where(:not(.side-food--salad)){width:62%}
+#dish-side .side-food.side-food--beer{width:68%;align-self:center}
+#dish-side .side-food.side-food--ice-cream{width:40%;align-self:center}
+:focus-visible{outline:2px solid #24543a;outline-offset:2px}
+@media(max-width:700px){.layout{grid-template-columns:minmax(0,1fr)}#catalog-mode,#venue{display:block;width:100%}}
+@media(prefers-reduced-motion:reduce){.dish-food{transition:none}}
+</style>
+<main>
+<header>◉ Тарелка нутрициолога</header>
+<h1>Что у вас на тарелке?</h1>
+<p class="intro">Выберите продукты, укажите вес в граммах и посчитайте калории и БЖУ всего блюда.</p>
+<div class="layout">
+<section aria-labelledby="catalog-title">
+<h2 id="catalog-title">Продукты</h2>
+<p><label for="catalog-mode">Каталог</label>
+<select id="catalog-mode">
+<option value="food">Продукты и блюда</option>
+<option value="samara" id="samara-option">Рестораны Самары</option>
+</select></p>
+<div id="samara-controls" hidden>
+<p><a href="samara-audit.html">Реестр заведений и охват меню</a></p>
+<p><a href="samara-menu-archive.html">Архив меню и фотографий</a></p>
+<label for="venue">Заведение</label>
+<select id="venue"><option value="">Все заведения</option></select>
+<p id="venue-status" aria-live="polite" hidden></p>
+<label><input type="checkbox" id="samara-nutrition" style="width:auto"> Только с опубликованными КБЖУ</label>
+<label><input type="checkbox" id="samara-drinks-only" style="width:auto"> Только напитки</label>
+</div>
+<details id="photo-analysis">
+<summary>Оценить КБЖУ по фото</summary>
+<form id="photo-scan">
+<label>Фото еды (JPEG, PNG или WebP до 8 МБ)
+<input id="meal-photo" type="file" accept="image/jpeg,image/png,image/webp" required></label>
+<button id="take-meal-photo" type="button">Сфотографировать тарелку</button>
+<input id="meal-camera" type="file" accept="image/*" capture="environment" hidden>
+<img id="meal-photo-preview" alt="Фото для анализа" style="max-width:100%;max-height:240px;border-radius:12px" hidden>
+<button id="scan-photo">Распознать еду</button>
+</form>
+<p id="photo-status" role="status"></p>
+<form id="photo-review" hidden>
+<p>Проверьте блюда и вес. КБЖУ на 100 г рассчитаны приблизительно.</p>
+<div id="photo-entries"></div>
+<button>Добавить выбранное в тарелку</button>
+</form>
+</details>
+<form class="search" id="search">
+<input id="query" type="search" aria-label="Название продукта" placeholder="Например, рис или яблоко">
+<button id="online" type="submit">Поиск онлайн</button>
+</form>
+<p id="status" role="status"></p>
+<details id="review-controls">
+<summary>Проверка иллюстраций</summary>
+<small id="art-count"></small>
+<label for="art-review">Показать позиции</label>
+<select id="art-review">
+<option value="">Обычный поиск</option>
+<option value="all">Все продукты</option>
+<option value="illustrated">С иллюстрацией</option>
+<option value="missing">Нужна иллюстрация</option>
+</select>
+</details>
+<small id="local-count" aria-live="polite"></small>
+<ul id="catalog"></ul>
+<button id="more" type="button" hidden>Показать ещё</button>
+<nav id="review-pages" aria-label="Страницы проверки иллюстраций" hidden>
+<button id="review-prev" type="button">Назад</button>
+<button id="review-next" type="button">Далее</button>
+</nav>
+<details>
+<summary>Добавить свой продукт</summary>
+<form id="custom">
+<label>Название<input name="name" required maxlength="120"></label>
+<label>ккал на 100 г<input name="kcal" type="number" min="0" max="1000" step="any" required></label>
+<label>Белки на 100 г<input name="p" type="number" min="0" max="100" step="any"></label>
+<label>Жиры на 100 г<input name="f" type="number" min="0" max="100" step="any"></label>
+<label>Углеводы на 100 г<input name="c" type="number" min="0" max="100" step="any"></label>
+<button>Добавить в тарелку</button>
+</form>
+</details>
+</section>
+<section class="plate" aria-labelledby="plate-title">
+<div class="plate-head"><h2 id="plate-title">Моя тарелка</h2><span class="disc" id="count" aria-hidden="true">0</span></div>
+<div class="dish-stage">
+<div class="dish-photo">
+<img src="walnut-table.png" width="1536" height="1024" alt="">
+<div class="dish" role="group" aria-label="Вид тарелки сверху">
+<div id="dish-foods"></div>
+</div>
+</div>
+<div id="dish-side" role="group" aria-label="Рядом с тарелкой" hidden></div>
+</div>
+<p id="empty">Добавьте первый продукт из каталога</p>
+<form id="meal">
+<ul id="ingredients"></ul>
+<button class="primary" id="calculate" disabled>Подсчитать калории</button>
+</form>
+<div id="result" role="status"></div>
+</section>
+</div>
+<footer><small>Справочные данные на 100 г — <a href="https://fdc.nal.usda.gov/download-datasets/">USDA FoodData Central</a>. Для конкретной марки сверяйтесь с упаковкой или ищите в <a href="https://world.openfoodfacts.org/">Open Food Facts</a>.</small></footer>
+</main>
+<script src="usda-catalog.js" defer></script>
+<script src="usda-ru.js" defer></script>
+<script src="samara-catalog.js" defer></script>
+<script src="samara-drinks.js" defer></script>
+<script src="cup-cup-menu.js" defer></script>
+<script src="samara-photo-files.js" defer></script>
+<script src="warm-salad-photo.js" defer></script>
+<script src="samara-audit-data.js" defer></script>
+<script src="app.js" defer></script>
+</html>

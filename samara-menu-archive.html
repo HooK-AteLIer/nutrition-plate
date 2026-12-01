@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Архив меню Самары</title>
+<style>
+body{max-width:1120px;margin:2.5rem auto;padding:0 1rem;background:#f5f2e9;color:#23362a;font:16px/1.45 system-ui}h1{font:clamp(2.3rem,6vw,4rem) Georgia,serif}a{color:#24543a}label{display:grid;gap:4px}select,input,button{font:inherit;color:inherit;background:#fffdf7;border:1px solid #91a392;border-radius:8px;padding:8px;max-width:100%}button{cursor:pointer}.filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px}.card{background:#fffdf7;border:1px solid #dde1d5;border-radius:12px;overflow:hidden}.card img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:contain;background:#f0ede4}.card div{padding:12px;overflow-wrap:anywhere}.card p{margin:0 0 6px}.pagination{margin:16px 0;display:flex;gap:10px}small{display:block;margin:4px 0}
+@media(max-width:580px){.filters{grid-template-columns:1fr}}
+</style>
+<main>
+<p><a href="index.html">Вернуться в «Тарелку нутрициолога»</a></p>
+<p><a href="samara-photo-review.html">Согласование фотографий</a></p>
+<h1>Архив меню Самары</h1>
+<p id="coverage"></p>
+<div class="filters">
+<label>Заведение или меню<select id="venue"><option value="">Все источники</option></select></label>
+<label>Название блюда<input id="dish" type="search" placeholder="Например, бифштекс"></label>
+<label><span><input id="only-photo" type="checkbox"> Только позиции с фото</span></label>
+</div>
+<p id="count" aria-live="polite"></p>
+<div class="cards" id="cards"></div>
+<nav class="pagination" aria-label="Страницы архива">
+<button id="previous" type="button">Назад</button><button id="next" type="button">Далее</button>
+</nav>
+</main>
+<script src="samara-menu-snapshot.js"></script>
+<script src="samara-photo-files.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const {positions:menu, collectionDate} = globalThis.samaraMenuSnapshot;
+const files = new Map(globalThis.samaraPhotoFiles?.files || []);
+const normalize = s => s.toLowerCase().replaceAll('ё','е');
+const format = new Intl.NumberFormat('ru-RU').format;
+let page = 0;
+function link(label, href) {
+  const a = document.createElement('a');
+  a.href = href;
+  a.textContent = label;
+  return a;
+}
+const sources = [...new Set(menu.map(dish => dish.venue))].sort((a,b)=>a.localeCompare(b,'ru'));
+for (const source of sources) $('venue').add(new Option(source,source));
+$('coverage').textContent =
+  `Снимок от ${collectionDate.split('-').reverse().join('.')} · ${format(menu.length)} позиций · ${sources.length} меню и справочников · ${format(menu.filter(d=>d.photo).length)} позиций со ссылкой на фото · ${format(files.size)} сохранённых файлов`;
+function render() {
+  const query = normalize($('dish').value.trim());
+  const found = menu.filter(d => (!$('venue').value || d.venue === $('venue').value) &&
+    (!$('only-photo').checked || d.photo) && normalize(d.name).includes(query));
+  const start = page * 30;
+  $('count').textContent = found.length ? `${format(start+1)}–${format(Math.min(start+30,found.length))} из ${format(found.length)}` : 'Позиции не найдены';
+  $('previous').disabled = page === 0;
+  $('next').disabled = start + 30 >= found.length;
+  $('cards').replaceChildren(...found.slice(start,start+30).map(dish => {
+    const article = document.createElement('article');
+    article.className = 'card';
+    const local = files.get(dish.photo);
+    const detail = document.createElement('div');
+    if (dish.photo) {
+      const image = document.createElement('img');
+      image.alt = dish.name;
+      image.loading = 'lazy';
+      image.width = 320;
+      image.height = 240;
+      image.addEventListener('error', () => {
+        if (image.getAttribute('src') !== dish.photo) image.src = dish.photo;
+        else image.remove();
+      });
+      image.src = local || dish.photo;
+      article.append(image);
+    }
+    const title = document.createElement('p');
+    title.textContent = dish.name + (dish.grams ? ` · ${dish.grams} г` : dish.ml ? ` · ${dish.ml} мл` : '');
+    const source = document.createElement('small');
+    source.textContent = dish.venue;
+    const provenance = document.createElement('small');
+    provenance.append(link('Источник меню',dish.url));
+    if (dish.photo) provenance.append(' · ',link('Фото в источнике',dish.photo));
+    else provenance.append(' · Фото не привязано');
+    if (local) provenance.append(' · ',link('Копия в архиве',local));
+    detail.append(title,source,provenance);
+    article.append(detail);
+    return article;
+  }));
+}
+for (const id of ['venue','dish','only-photo']) $(id).addEventListener('input',() => {page=0;render();});
+$('previous').addEventListener('click',() => {page--;render();});
+$('next').addEventListener('click',() => {page++;render();});
+render();
+</script>
+</html>

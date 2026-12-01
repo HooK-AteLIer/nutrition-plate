@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Согласование фотографий меню</title>
+<style>
+body{max-width:1120px;margin:2.5rem auto;padding:0 1rem;background:#f5f2e9;color:#23362a;font:16px/1.5 system-ui}h1{font:clamp(2rem,6vw,4rem) Georgia,serif}a{color:#24543a}.filters,.cards{display:grid;gap:12px}.filters{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}.cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr))}label{display:grid;gap:4px}select,input,button{font:inherit;color:inherit;background:#fffdf7;border:1px solid #91a392;border-radius:8px;padding:8px;max-width:100%}button{cursor:pointer}.card{background:#fffdf7;border:1px solid #dde1d5;border-radius:12px;overflow:hidden}.media{display:block;width:100%;aspect-ratio:1;object-fit:contain;background-color:#ebe8df;background-repeat:no-repeat}.card h2{font:600 1rem system-ui;margin:0}.card p{margin:6px 0}.body{padding:12px;overflow-wrap:anywhere}.actions,nav{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.actions button[aria-pressed=true]{background:#24543a;color:white}nav{margin:14px 0}
+</style>
+<main>
+<p><a href="samara-menu-archive.html">Архив меню</a></p>
+<h1>Согласование фотографий меню</h1>
+<p id="coverage"></p>
+<div class="filters">
+<label>Заведение<select id="venue"><option value="">Все заведения</option></select></label>
+<label>Вариант<select id="kind"><option value="">Все карточки</option><option value="source">Фото из источника</option><option value="generated">Иллюстрация блюда</option><option value="category">Иллюстрация категории</option><option value="missing">Нужно найти изображение</option><option value="pending">Без решения</option></select></label>
+<label>Название блюда<input type="search" id="query"></label>
+</div>
+<p id="progress" aria-live="polite"></p>
+<nav aria-label="Страницы согласования">
+<button id="prev" type="button">Назад</button><button id="next" type="button">Далее</button>
+<button id="export" type="button">Скачать решения</button>
+</nav>
+<div id="cards" class="cards"></div>
+</main>
+<script src="samara-photo-review.js"></script>
+<script>
+const {queue,counts}=globalThis.samaraPhotoReview;
+const labels={source:'Фото из источника',generated:'Иллюстрация блюда',category:'Иллюстрация категории. Внешний вид блюда не подтверждён',missing:'Нужно найти изображение'};
+const $=id=>document.getElementById(id);
+const normalize=s=>s.toLowerCase().replaceAll('ё','е');
+const storeKey='samara-photo-review-2026-11-28';
+let decisions={};
+try { decisions=JSON.parse(localStorage.getItem(storeKey))||{}; } catch {}
+let page=0;
+const pageSize=24;
+function link(label,url){
+  const element=document.createElement('a');
+  element.textContent=label;
+  element.href=url;
+  return element;
+}
+for(const name of [...new Set(queue.map(item=>item.dish.venue))].sort((a,b)=>a.localeCompare(b,'ru'))) $('venue').add(new Option(name,name));
+$('coverage').textContent=`${queue.length} карточек · ${counts.source||0} фото из источников · ${counts.generated||0} иллюстраций блюд · ${counts.category||0} иллюстраций категорий · ${counts.missing||0} без изображения`;
+function render(){
+  const kind=$('kind').value;
+  const query=normalize($('query').value.trim());
+  const venue=$('venue').value;
+  const rows=queue.filter(({id,dish,candidate})=>(!venue||dish.venue===venue)&&
+    (!kind||(kind==='pending'?!decisions[id]:(candidate?.kind||'missing')===kind))&&normalize(dish.name).includes(query));
+  page=Math.min(page,Math.max(0,Math.ceil(rows.length/pageSize)-1));
+  const start=page*pageSize;
+  const approved=queue.filter(item=>decisions[item.id]==='approved').length;
+  const rejected=queue.filter(item=>decisions[item.id]==='rejected').length;
+  $('progress').textContent=(rows.length?`${start+1}–${Math.min(start+pageSize,rows.length)} из ${rows.length}`:'Нет карточек')+
+    ` · Согласовано ${approved} · На замену ${rejected}`;
+  $('prev').disabled=page===0;
+  $('next').disabled=start+pageSize>=rows.length;
+  $('cards').replaceChildren(...rows.slice(start,start+pageSize).map(({id,dish,candidate})=>{
+    const card=document.createElement('article');
+    card.className='card';
+    if(candidate?.kind==='source'){
+      const photo=document.createElement('img');
+      photo.className='media';
+      photo.alt=dish.name;
+      photo.src=candidate.file;
+      photo.loading='lazy';
+      photo.width=320;
+      photo.height=320;
+      card.append(photo);
+    }else if(candidate){
+      const photo=document.createElement('div');
+      photo.className='media';
+      photo.setAttribute('role','img');
+      photo.setAttribute('aria-label',labels[candidate.kind]);
+      photo.style.backgroundImage=`url(${candidate.file})`;
+      photo.style.backgroundSize=`${candidate.columns*100}% ${candidate.columns*100}%`;
+      const step=100/(candidate.columns-1);
+      photo.style.backgroundPosition=`${candidate.index%candidate.columns*step}% ${Math.floor(candidate.index/candidate.columns)*step}%`;
+      card.append(photo);
+    }
+    const body=document.createElement('div');
+    body.className='body';
+    const title=document.createElement('h2');
+    title.textContent=dish.name;
+    const venueLine=document.createElement('p');
+    venueLine.textContent=[dish.venue,dish.grams&&`${dish.grams} г`,dish.ml&&`${dish.ml} мл`].filter(Boolean).join(' · ');
+    const description=document.createElement('p');
+    description.append(labels[candidate?.kind||'missing'],' · ',link('Меню',candidate?.menu||dish.url));
+    if(candidate?.url)description.append(' · ',link('Исходное фото',candidate.url));
+    body.append(title,venueLine,description);
+    if(candidate){
+      const actions=document.createElement('div');
+      actions.className='actions';
+      for(const [value,label] of [['approved','Согласовать'],['rejected','На замену']]){
+        const button=document.createElement('button');
+        button.type='button';
+        button.textContent=label;
+        button.setAttribute('aria-pressed',String(decisions[id]===value));
+        button.addEventListener('click',()=>{
+          if(decisions[id]===value)delete decisions[id];
+          else decisions[id]=value;
+          try {localStorage.setItem(storeKey,JSON.stringify(decisions));} catch {}
+          render();
+        });
+        actions.append(button);
+      }
+      body.append(actions);
+    }
+    card.append(body);
+    return card;
+  }));
+}
+for(const id of ['venue','kind','query'])$(id).addEventListener('input',()=>{page=0;render();});
+$('prev').addEventListener('click',()=>{page--;render();});
+$('next').addEventListener('click',()=>{page++;render();});
+$('export').addEventListener('click',()=>{
+  const rows=queue.filter(x=>decisions[x.id]).map(x=>({id:x.id,dish:x.dish.name,venue:x.dish.venue,decision:decisions[x.id],candidate:x.candidate}));
+  const url=URL.createObjectURL(new Blob([JSON.stringify(rows,null,2)],{type:'application/json'}));
+  const download=link('Решения',url);
+  download.download='samara-photo-decisions.json';
+  download.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+render();
+</script>
+</html>

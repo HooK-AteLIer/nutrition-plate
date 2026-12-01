@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Охват меню Самары</title>
+<style>
+body{max-width:1120px;margin:3rem auto;padding:0 1rem;font:16px/1.5 system-ui;color:#25352b;background:#f5f2e9}h1{font:clamp(2rem,6vw,4rem) Georgia,serif}a{color:#195739}input,select{font:inherit;padding:.5rem;border:1px solid #acb8a9;border-radius:.5rem;background:white}label{display:inline-block;margin:.3rem .5rem .3rem 0}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;background:#fffdf7}th,td{padding:.55rem;text-align:left;vertical-align:top;border-bottom:1px solid #d9ded6}small{display:block}summary{cursor:pointer}li{margin:.25rem 0}
+</style>
+<p><a href="index.html">Тарелка нутрициолога</a></p>
+<h1>Охват меню Самары</h1>
+<p id="overview"></p>
+<p>Реестр показывает открытые карточки с адресом в Самаре, которые вернул поиск Яндекс Карт. Выдача ограничена релевантностью. Числа ниже измеряют найденные карточки, а не общее количество заведений города.</p>
+<h2>Сети фастфуда</h2>
+<ul id="chains"></ul>
+<h2>Заведения</h2>
+<label>Название или адрес <input id="query" type="search"></label>
+<label>Категория или сеть <select id="group"><option value="">Все</option></select></label>
+<p id="count" aria-live="polite"></p>
+<div class="scroll"><table>
+<thead><tr><th scope="col">Заведение и адрес</th><th scope="col">Категории в карточке</th><th scope="col">Меню в базе приложения</th><th scope="col">Позиций с весом</th><th scope="col">Позиций с КБЖУ</th></tr></thead>
+<tbody id="rows"></tbody>
+</table></div>
+<details><summary>Запросы к Яндекс Картам</summary><ul id="queries"></ul></details>
+<script src="samara-audit-data.js"></script>
+<script>
+const {venues, searches, networks} = globalThis.samaraAudit;
+const $ = id => document.getElementById(id);
+const normalize = value => value.toLowerCase().replaceAll('ё','е');
+function link(label, url) {
+  const element = document.createElement('a');
+  element.textContent = label;
+  element.href = url;
+  return element;
+}
+function listItem(parent, ...parts) {
+  const item = document.createElement('li');
+  item.append(...parts);
+  parent.append(item);
+}
+$('overview').textContent = `${venues.length} карточек после удаления дублей по идентификатору. ${searches.filter(x=>!x.error).length} успешных запросов из ${searches.length}. Меню подтверждено по адресу для ${venues.filter(x=>x.menu).length} карточек. Для остальных меню филиала требует проверки.`;
+for (const [name, , site] of networks) {
+  listItem($('chains'), `${name} · ${venues.filter(x=>x.chains.includes(name)).length} найденных адресов · `, link('Сайт сети',site));
+}
+for (const category of new Set([...searches.map(search => search.category), ...networks.map(([name]) => name)])) {
+  $('group').add(new Option(category,category));
+}
+for (const search of searches) {
+  listItem($('queries'),link(search.query,search.url),search.error ? ` · ${search.error}` : ` · ${search.cityOpen} карточек Самары из ${search.returned} в выдаче`);
+}
+function render() {
+  const query = normalize($('query').value.trim());
+  const group = $('group').value;
+  const matching = venues.filter(venue => normalize(venue.name+' '+venue.address).includes(query) &&
+    (!group || venue.foundBy.includes(group) || venue.chains.includes(group)));
+  $('count').textContent = `Показано ${matching.length} из ${venues.length}`;
+  $('rows').replaceChildren(...matching.map(venue => {
+    const row = document.createElement('tr');
+    const name = row.insertCell();
+    const address = document.createElement('small');
+    address.textContent = venue.address;
+    name.append(link(venue.name,venue.url),address);
+    row.insertCell().textContent = venue.categories.join(', ');
+    const menu = row.insertCell();
+    if (venue.menu) menu.append(link(`Подтверждено · ${venue.menu.dishes} позиций`,venue.menu.url));
+    else if (venue.relatedMenus.length) menu.append(link('Есть меню бренда, адрес не подтверждён',venue.relatedMenus[0].url));
+    else if (venue.websites.length) menu.append('Меню не проверено · ',link('Сайт заведения',venue.websites[0]));
+    else menu.textContent = 'Меню не проверено';
+    row.insertCell().textContent = venue.menu?.withWeight ?? '—';
+    row.insertCell().textContent = venue.menu?.withNutrition ?? '—';
+    return row;
+  }));
+}
+$('query').addEventListener('input',render);
+$('group').addEventListener('change',render);
+render();
+</script>
+</html>
