@@ -690,6 +690,10 @@ function start() {
   const review = $('photo-review');
   const photoStatus = $('photo-status');
   const scanButton = $('scan-photo');
+  if (location.hostname.endsWith('.github.io')) {
+    $('photo-scan').hidden = true;
+    photoStatus.textContent = 'Для распознавания откройте локальную версию приложения на телефоне в той же сети Wi-Fi, что и компьютер.';
+  }
   let photoUrl;
   photoInput.addEventListener('change', () => {
     if (photoUrl) URL.revokeObjectURL(photoUrl);
